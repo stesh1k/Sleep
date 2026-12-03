@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#000000">
+    <title>HyperSleep</title>
+    <style>
+        :root {
+            --bg: #000000;
+            --card: #09090b;
+            --border: #18181b;
+            --text: #f3f4f6;
+            --muted: #71717a;
+            --accent: #818cf8;
+            --accent-bg: rgba(99, 102, 241, 0.14);
+            --danger: #fb7185;
+            --danger-bg: rgba(244, 63, 94, 0.14);
+            --ok: #34d399;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+            user-select: none;
+        }
+        .app {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 76px;
+        }
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 18px;
+            background: rgba(0, 0, 0, 0.9);
+            border-bottom: 1px solid var(--border);
+        }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand-title { font-weight: 700; font-size: 16px; line-height: 1.2; }
+        .brand-sub { font-size: 11px; color: var(--muted); }
+        .goal-btn {
+            background: #111115;
+            border: 1px solid #27272a;
+            color: var(--accent);
+            border-radius: 999px;
+            padding: 7px 13px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        main { padding: 16px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 20px;
+        }
+        .sleep-box {
+            text-align: center;
+            position: relative;
+            box-shadow: 0 0 28px rgba(99, 102, 241, 0.12);
+        }
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #a1a1aa;
+            width: 100%;
+            justify-content: flex-start;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #6366f1;
+            display: inline-block;
+        }
+        .dot.active { background: var(--ok); }
+        .main-btn-wrap { display: flex; justify-content: center; margin: 28px 0 18px; }
+        .sleep-btn {
+            width: 176px;
+            height: 176px;
+            border-radius: 50%;
+            border: 2px solid rgba(99, 102, 241, 0.45);
+            background: rgba(79, 70, 229, 0.18);
+            color: #e0e7ff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            font-family: inherit;
+        }
+        .sleep-btn.sleeping {
+            border-color: rgba(244, 63, 94, 0.55);
+            background: var(--danger-bg);
+            color: #fecdd3;
+        }
+        .sleep-btn .emoji { font-size: 38px; }
+        .sleep-btn .label { font-size: 18px; font-weight: 700; }
+        .sleep-btn .sub { font-size: 12px; color: #a1a1aa; }
+        .pill-btn {
+            background: var(--accent-bg);
+            color: var(--accent);
+            border: none;
+            border-radius: 999px;
+            padding: 8px 14px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .section-title { font-size: 14px; font-weight: 600; color: #d4d4d8; margin: 0 0 12px; }
+        .cycles-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .cycle-item {
+            background: #000000;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px;
+            text-align: center;
+        }
+        .cycle-meta { font-size: 11px; color: var(--muted); }
+        .cycle-time { font-size: 18px; font-weight: 700; color: #c7d2fe; margin-top: 2px; }
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #000000;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px 14px;
+            margin-top: 10px;
+        }
+        .history-right { display: flex; align-items: center; gap: 12px; }
+        .hours-badge { font-weight: 700; color: #c7d2fe; font-size: 15px; }
+        .del-btn {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 16px;
+            padding: 4px;
+        }
+        .sound-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #000000;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+            margin-top: 10px;
+        }
+        .sound-toggle {
+            background: #18181b;
+            color: #e4e4e7;
+            border: 1px solid #27272a;
+            border-radius: 12px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .sound-toggle.playing {
+            background: var(--accent-bg);
+            color: var(--accent);
+            border-color: rgba(129, 140, 248, 0.4);
+        }
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            z-index: 50;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal {
+            width: 100%;
+            max-width: 360px;
+            background: var(--card);
+            border: 1px solid #27272a;
+            border-radius: 24px;
+            padding: 20px;
+        }
+        .modal h3 { margin: 0 0 14px; font-size: 16px; }
+        .modal input, .modal select {
+            width: 100%;
+            background: #000000;
+            border: 1px solid #27272a;
+            color: #ffffff;
+            border-radius: 14px;
+            padding: 11px 12px;
+            font-size: 15px;
+            margin-bottom: 12px;
+            color-scheme: dark;
+        }
+        .modal-actions { display: flex; gap: 10px; }
+        .btn-sec {
+            flex: 1;
+            background: #18181b;
+            color: #e4e4e7;
+            border: none;
+            border-radius: 14px;
+            padding: 11px;
+            font-size: 14px;
+        }
+        .btn-pri {
+            flex: 1;
+            background: #4f46e5;
+            color: #ffffff;
+            border: none;
+            border-radius: 14px;
+            padding: 11px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 480px;
+            margin: 0 auto;
+            background: #000000;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 12px;
+            z-index: 30;
+        }
+        .nav-btn {
+            background: none;
+            border: none;
+            color: var(--muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            padding: 6px 16px;
+            border-radius: 14px;
+            font-size: 11px;
+        }
+        .nav-btn.active { color: var(--accent); background: var(--accent-bg); }
+        .nav-btn .ico { font-size: 18px; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+<div class="app">
+    <header>
+        <div class="brand">
+            <span style="font-size:22px;">🌙</span>
+            <div>
+                <div class="brand-title">HyperSleep</div>
+                <div class="brand-sub">Android • AMOLED</div>
+            </div>
+        </div>
+        <button class="goal-btn" id="goalBtn">Цель: 8.0 ч</button>
+    </header>
+
+    <main>
+        <section id="tab-sleep">
+            <div class="card sleep-box">
+                <div class="status">
+                    <span class="dot" id="statusDot"></span>
+                    <span id="statusText">Готов ко сну</span>
+                </div>
+                <div class="main-btn-wrap">
+                    <button class="sleep-btn" id="sleepToggleBtn">
+                        <span class="emoji" id="sleepEmoji">🌙</span>
+                        <span class="label" id="sleepLabel">Лечь спать</span>
+                        <span class="sub" id="sleepSub">Нажми перед сном</span>
+                    </button>
+                </div>
+                <button class="pill-btn" id="openAddBtn">+ Добавить вручную</button>
+            </div>
+
+            <div class="card" style="margin-top:16px;">
+                <h2 class="section-title">⏱️ Пробуждение по циклам (90 мин + 15 мин на засыпание)</h2>
+                <div class="cycles-grid" id="cyclesGrid"></div>
+            </div>
+        </section>
+
+        <section id="tab-stats" class="hidden">
+            <div class="card">
+                <h2 class="section-title">📊 История сна</h2>
+                <div id="statsSummary" class="brand-sub" style="margin-bottom:8px;"></div>
+                <div id="historyList"></div>
+            </div>
+        </section>
+
+        <section id="tab-sounds" class="hidden">
+            <div class="card">
+                <h2 class="section-title">🔊 Генератор шума</h2>
+                <div class="brand-sub">Работает без интернета через аудиодвижок устройства</div>
+                <div class="sound-row">
+                    <div>
+                        <div style="font-weight:600;font-size:14px;">Белый шум</div>
+                        <div class="brand-sub">Ровный фон для маскировки звуков</div>
+                    </div>
+                    <button class="sound-toggle" data-noise="white">Включить</button>
+                </div>
+                <div class="sound-row">
+                    <div>
+                        <div style="font-weight:600;font-size:14px;">Розовый шум</div>
+                        <div class="brand-sub">Мягче и ниже по частотам</div>
+                    </div>
+                    <button class="sound-toggle" data-noise="pink">Включить</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div class="modal-backdrop" id="addModal">
+        <div class="modal">
+            <h3>Добавить запись сна</h3>
+            <label class="brand-sub">Часы сна</label>
+            <input type="number" id="manualHours" step="0.5" min="0.5" max="24" value="7.5">
+            <label class="brand-sub">Качество</label>
+            <select id="manualQuality">
+                <option value="🌟 Отлично">🌟 Отлично</option>
+                <option value="🙂 Нормально">🙂 Нормально</option>
+                <option value="😴 Слабо">😴 Слабо</option>
+            </select>
+            <div class="modal-actions">
+                <button class="btn-sec" id="cancelAddBtn">Отмена</button>
+                <button class="btn-pri" id="saveAddBtn">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <nav>
+        <button class="nav-btn active" data-tab="sleep">
+            <span class="ico">🌙</span>
+            <span>Сон</span>
+        </button>
+        <button class="nav-btn" data-tab="stats">
+            <span class="ico">📊</span>
+            <span>Статистика</span>
+        </button>
+        <button class="nav-btn" data-tab="sounds">
+            <span class="ico">🔊</span>
+            <span>Звуки</span>
+        </button>
+    </nav>
+</div>
+<script>
+(function () {
+    const STORAGE_KEY = 'hypersleep_state_v1';
+    const defaultState = {
+        sleepGoal: 8.0,
+        sleepStartMs: null,
+        history: [
+            { id: 1, date: 'Вчера', hours: 7.5, quality: '🌟 Отлично' }
+        ]
+    };
+
+    let state = loadState();
+    let audioCtx = null;
+    let noiseNode = null;
+    let activeNoise = null;
+
+    function loadState() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return structuredClone(defaultState);
+            const parsed = JSON.parse(raw);
+            return {
+                sleepGoal: typeof parsed.sleepGoal === 'number' ? parsed.sleepGoal : 8.0,
+                sleepStartMs: typeof parsed.sleepStartMs === 'number' ? parsed.sleepStartMs : null,
+                history: Array.isArray(parsed.history) ? parsed.history : defaultState.history
+            };
+        } catch (e) {
+            return structuredClone(defaultState);
+        }
+    }
+
+    function saveState() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+    }
+
+    function formatDuration(totalSecs) {
+        const s = Math.max(0, Math.floor(totalSecs));
+        const hrs = Math.floor(s / 3600);
+        const mins = Math.floor((s % 3600) / 60);
+        const secs = s % 60;
+        return hrs > 0 ? `${hrs}ч ${mins}м ${secs}с` : `${mins}м ${secs}с`;
+    }
+
+    function renderHeader() {
+        document.getElementById('goalBtn').textContent = `Цель: ${Number(state.sleepGoal).toFixed(1)} ч`;
+    }
+
+    function renderSleep() {
+        const isSleeping = state.sleepStartMs !== null;
+        const dot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const btn = document.getElementById('sleepToggleBtn');
+        const emoji = document.getElementById('sleepEmoji');
+        const label = document.getElementById('sleepLabel');
+        const sub = document.getElementById('sleepSub');
+
+        dot.classList.toggle('active', isSleeping);
+        btn.classList.toggle('sleeping', isSleeping);
+
+        if (isSleeping) {
+            const elapsed = Math.floor((Date.now() - state.sleepStartMs) / 1000);
+            statusText.textContent = 'Идёт сон...';
+            emoji.textContent = '⏰';
+            label.textContent = 'Проснуться';
+            sub.textContent = formatDuration(elapsed);
+        } else {
+            statusText.textContent = 'Готов ко сну';
+            emoji.textContent = '🌙';
+            label.textContent = 'Лечь спать';
+            sub.textContent = 'Нажми перед сном';
+        }
+
+        const now = Date.now();
+        const cyclesList = [3, 4, 5, 6];
+        const grid = document.getElementById('cyclesGrid');
+        grid.innerHTML = cyclesList.map((cycles) => {
+            const target = new Date(now + (cycles * 90 + 15) * 60000);
+            const hh = String(target.getHours()).padStart(2, '0');
+            const mm = String(target.getMinutes()).padStart(2, '0');
+            const hrs = ((cycles * 90 + 15) / 60).toFixed(1);
+            return `
+                <div class="cycle-item">
+                    <div class="cycle-meta">${cycles} цикла (${hrs} ч)</div>
+                    <div class="cycle-time">${hh}:${mm}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderStats() {
+        const list = document.getElementById('historyList');
+        const summary = document.getElementById('statsSummary');
+
+        if (!state.history.length) {
+            summary.textContent = 'Записей пока нет';
+            list.innerHTML = '';
+            return;
+        }
+
+        const avg = (state.history.reduce((acc, item) => acc + Number(item.hours || 0), 0) / state.history.length).toFixed(1);
+        summary.textContent = `Среднее: ${avg} ч · Цель: ${Number(state.sleepGoal).toFixed(1)} ч`;
+
+        list.innerHTML = state.history.map((item) => `
+            <div class="history-item">
+                <div>
+                    <div style="font-size:14px;font-weight:600;">${item.date}</div>
+                    <div class="brand-sub">${item.quality}</div>
+                </div>
+                <div class="history-right">
+                    <span class="hours-badge">${Number(item.hours).toFixed(1)} ч</span>
+                    <button class="del-btn" data-id="${item.id}" aria-label="Удалить">✕</button>
+                </div>
+            </div>
+        `).join('');
+
+        list.querySelectorAll('.del-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const id = Number(btn.getAttribute('data-id'));
+                state.history = state.history.filter((x) => x.id !== id);
+                saveState();
+                renderStats();
+            });
+        });
+    }
+
+    function stopNoise() {
+        if (noiseNode) {
+            try { noiseNode.stop(); } catch (e) {}
+            try { noiseNode.disconnect(); } catch (e) {}
+            noiseNode = null;
+        }
+        activeNoise = null;
+        document.querySelectorAll('.sound-toggle').forEach((b) => {
+            b.classList.remove('playing');
+            b.textContent = 'Включить';
+        });
+    }
+
+    function toggleNoise(type, btn) {
+        if (activeNoise === type) {
+            stopNoise();
+            return;
+        }
+        stopNoise();
+
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const bufferSize = audioCtx.sampleRate * 2;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+
+        if (type === 'white') {
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * 0.12;
+            }
+        } else {
+            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+            for (let i = 0; i < bufferSize; i++) {
+                const white = Math.random() * 2 - 1;
+                b0 = 0.99886 * b0 + white * 0.0555179;
+                b1 = 0.99332 * b1 + white * 0.0750759;
+                b2 = 0.96900 * b2 + white * 0.1538520;
+                b3 = 0.86650 * b3 + white * 0.3104856;
+                b4 = 0.55000 * b4 + white * 0.5329522;
+                b5 = -0.7616 * b5 - white * 0.0168980;
+                data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.025;
+                b6 = white * 0.115926;
+            }
+        }
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = buffer;
+        src.loop = true;
+        src.connect(audioCtx.destination);
+        src.start();
+
+        noiseNode = src;
+        activeNoise = type;
+        btn.classList.add('playing');
+        btn.textContent = 'Выключить';
+    }
+
+    document.getElementById('goalBtn').addEventListener('click', () => {
+        const input = prompt('Цель сна (часов):', state.sleepGoal);
+        if (input === null) return;
+        const val = parseFloat(String(input).replace(',', '.'));
+        if (!isNaN(val) && val > 0 && val <= 24) {
+            state.sleepGoal = Math.round(val * 10) / 10;
+            saveState();
+            renderHeader();
+            renderStats();
+        }
+    });
+
+    document.getElementById('sleepToggleBtn').addEventListener('click', () => {
+        if (state.sleepStartMs === null) {
+            state.sleepStartMs = Date.now();
+            saveState();
+            renderSleep();
+        } else {
+            const hours = Number(((Date.now() - state.sleepStartMs) / 3600000).toFixed(1));
+            state.sleepStartMs = null;
+            if (hours >= 0.1) {
+                state.history.unshift({
+                    id: Date.now(),
+                    date: 'Сегодня',
+                    hours: hours,
+                    quality: '🌟 Отлично'
+                });
+            }
+            saveState();
+            renderSleep();
+            renderStats();
+        }
+    });
+
+    const modal = document.getElementById('addModal');
+    document.getElementById('openAddBtn').addEventListener('click', () => modal.classList.add('open'));
+    document.getElementById('cancelAddBtn').addEventListener('click', () => modal.classList.remove('open'));
+    document.getElementById('saveAddBtn').addEventListener('click', () => {
+        const hrs = parseFloat(String(document.getElementById('manualHours').value).replace(',', '.'));
+        const qual = document.getElementById('manualQuality').value;
+        if (!isNaN(hrs) && hrs > 0 && hrs <= 24) {
+            state.history.unshift({
+                id: Date.now(),
+                date: 'Сегодня',
+                hours: Math.round(hrs * 10) / 10,
+                quality: qual
+            });
+            saveState();
+            renderStats();
+        }
+        modal.classList.remove('open');
+    });
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const tab = btn.getAttribute('data-tab');
+            document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('tab-sleep').classList.toggle('hidden', tab !== 'sleep');
+            document.getElementById('tab-stats').classList.toggle('hidden', tab !== 'stats');
+            document.getElementById('tab-sounds').classList.toggle('hidden', tab !== 'sounds');
+            if (tab === 'stats') renderStats();
+            if (tab === 'sleep') renderSleep();
+        });
+    });
+
+    document.querySelectorAll('.sound-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => toggleNoise(btn.getAttribute('data-noise'), btn));
+    });
+
+    renderHeader();
+    renderSleep();
+    renderStats();
+    setInterval(() => {
+        if (state.sleepStartMs !== null) renderSleep();
+    }, 1000);
+})();
+</script>
+</body>
+</html>
